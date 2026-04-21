@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Street Kings Online</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,Helvetica,sans-serif;
+}
+
+body{
+overflow:hidden;
+background:#111;
+}
+
+#game{
+background:#2c2c2c;
+display:block;
+margin:auto;
+touch-action:none;
+}
+
+#ui{
+position:fixed;
+top:10px;
+left:10px;
+color:white;
+font-size:20px;
+z-index:10;
+background:rgba(0,0,0,0.6);
+padding:10px;
+border-radius:10px;
+}
+
+#controls{
+position:fixed;
+bottom:20px;
+left:50%;
+transform:translateX(-50%);
+display:grid;
+grid-template-columns:80px 80px 80px;
+gap:10px;
+z-index:10;
+}
+
+.btn{
+width:80px;
+height:80px;
+font-size:28px;
+border:none;
+border-radius:15px;
+background:#333;
+color:white;
+}
+
+@media(min-width:900px){
+#controls{
+display:none;
+}
+}
+</style>
+</head>
+
+<body>
+
+<div id="ui">
+<div>Money: $<span id="money">0</span></div>
+<div>Health: <span id="health">100</span></div>
+<div>Mission: Collect Money Bags</div>
+</div>
+
+<canvas id="game" width="900" height="600"></canvas>
+
+<div id="controls">
+<button class="btn" ontouchstart="keys.up=true" ontouchend="keys.up=false">⬆</button>
+<button class="btn" ontouchstart="keys.left=true" ontouchend="keys.left=false">⬅</button>
+<button class="btn" ontouchstart="keys.right=true" ontouchend="keys.right=false">➡</button>
+<button class="btn" ontouchstart="keys.down=true" ontouchend="keys.down=false">⬇</button>
+</div>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+let player={
+x:100,
+y:100,
+w:30,
+h:30,
+speed:3,
+color:"lime"
+};
+
+let car={
+x:400,
+y:300,
+w:60,
+h:35,
+speed:6,
+inside:false,
+color:"red"
+};
+
+let keys={
+up:false,
+down:false,
+left:false,
+right:false
+};
+
+let money=0;
+let health=100;
+
+let bags=[];
+
+for(let i=0;i<8;i++){
+bags.push({
+x:Math.random()*850,
+y:Math.random()*550,
+size:20
+});
+}
+
+document.addEventListener("keydown",e=>{
+if(e.key==="ArrowUp")keys.up=true;
+if(e.key==="ArrowDown")keys.down=true;
+if(e.key==="ArrowLeft")keys.left=true;
+if(e.key==="ArrowRight")keys.right=true;
+if(e.key==="e")enterCar();
+});
+
+document.addEventListener("keyup",e=>{
+if(e.key==="ArrowUp")keys.up=false;
+if(e.key==="ArrowDown")keys.down=false;
+if(e.key==="ArrowLeft")keys.left=false;
+if(e.key==="ArrowRight")keys.right=false;
+});
+
+canvas.addEventListener("click",()=>enterCar());
+
+function enterCar(){
+
+let dx=player.x-car.x;
+let dy=player.y-car.y;
+let dist=Math.sqrt(dx*dx+dy*dy);
+
+if(dist<60){
+car.inside=!car.inside;
+}
+
+}
+
+function movePlayer(){
+
+if(car.inside){
+
+if(keys.up)car.y-=car.speed;
+if(keys.down)car.y+=car.speed;
+if(keys.left)car.x-=car.speed;
+if(keys.right)car.x+=car.speed;
+
+player.x=car.x+15;
+player.y=car.y+5;
+
+}else{
+
+if(keys.up)player.y-=player.speed;
+if(keys.down)player.y+=player.speed;
+if(keys.left)player.x-=player.speed;
+if(keys.right)player.x+=player.speed;
+
+}
+
+}
+
+function collectMoney(){
+
+bags.forEach((bag,index)=>{
+
+let obj=car.inside?car:player;
+
+if(obj.x<bag.x+bag.size &&
+obj.x+obj.w>bag.x &&
+obj.y<bag.y+bag.size &&
+obj.y+obj.h>bag.y){
+
+money+=100;
+bags.splice(index,1);
+
+document.getElementById("money").innerText=money;
+
+}
+
+});
+
+if(bags.length===0){
+
+for(let i=0;i<8;i++){
+bags.push({
+x:Math.random()*850,
+y:Math.random()*550,
+size:20
+});
+}
+
+}
+
+}
+
+function drawRoads(){
+
+ctx.fillStyle="#555";
+ctx.fillRect(0,250,900,100);
+ctx.fillRect(350,0,100,600);
+
+}
+
+function drawBuildings(){
+
+ctx.fillStyle="#1e88e5";
+ctx.fillRect(50,50,150,120);
+
+ctx.fillStyle="#8e24aa";
+ctx.fillRect(650,70,180,140);
+
+ctx.fillStyle="#43a047";
+ctx.fillRect(600,420,220,120);
+
+ctx.fillStyle="#fb8c00";
+ctx.fillRect(80,430,180,120);
+
+}
+
+function drawBags(){
+
+bags.forEach(bag=>{
+ctx.fillStyle="gold";
+ctx.fillRect(bag.x,bag.y,bag.size,bag.size);
+});
+
+}
+
+function drawCar(){
+
+ctx.fillStyle=car.color;
+ctx.fillRect(car.x,car.y,car.w,car.h);
+
+}
+
+function drawPlayer(){
+
+if(!car.inside){
+ctx.fillStyle=player.color;
+ctx.fillRect(player.x,player.y,player.w,player.h);
+}
+
+}
+
+function bounds(){
+
+[player,car].forEach(obj=>{
+
+if(obj.x<0)obj.x=0;
+if(obj.y<0)obj.y=0;
+if(obj.x+obj.w>900)obj.x=900-obj.w;
+if(obj.y+obj.h>600)obj.y=600-obj.h;
+
+});
+
+}
+
+function gameLoop(){
+
+ctx.clearRect(0,0,900,600);
+
+drawRoads();
+drawBuildings();
+
+movePlayer();
+bounds();
+collectMoney();
+
+drawBags();
+drawCar();
+drawPlayer();
+
+requestAnimationFrame(gameLoop);
+
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
